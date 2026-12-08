@@ -1,0 +1,20 @@
+
+Incident: Disk full
+
+Symptoms:
+No space left on device, storage saturation.
+
+Possible causes:
+- Large log files.
+- Temporary files.
+- Filesystem capacity exhausted.
+- Inode exhaustion.
+
+Diagnostic commands:
+df -h
+df -i
+du -sh /var/log
+
+Recommendation:
+Identify the saturated filesystem and large directories.
+Never delete files without human validation.

@@ -1,0 +1,22 @@
+
+Incident: Database connection failed
+
+Symptoms:
+Connection refused, authentication failure, connection timeout.
+
+Possible causes:
+- Database service unavailable.
+- Incorrect connection configuration.
+- Network connectivity failure.
+- Authentication failure.
+
+Diagnostic commands:
+ss -lnt
+nc -vz <database-host> <database-port>
+
+Recommendation:
+Identify the database technology before proposing
+database-specific commands.
+
+Never assume PostgreSQL, MySQL or Oracle without evidence.
+Never display passwords or credentials.

@@ -1,0 +1,427 @@
+{
+  "name": "AIOps - Intelligent Incident Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4dd481d5-3c91-4d6d-aaae-cf5200af7805",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "http://api:8002/incidents/new",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "efea565d-aa3e-40da-9ab6-152dc31a2106",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1dfddd53-d165-46df-9b11-94886529b05f",
+              "leftValue": "={{ $json.statut }}",
+              "rightValue": "CRITIQUE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "06a3f765-3361-4fce-a789-20f60b0c7d97",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "incidents",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "88c06d1b-b8ef-46f1-81ae-d51029d94b8a",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8002/rag/analyze",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "incident",
+              "value": "={{ $json.incidents }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 360000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "f9aadf8f-08f4-4521-a724-82427dc88442",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "660ff103-8a5e-48ee-b45b-d516251fb1c8",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst incidents = $input.first().json.data;\n\nconst date = new Date().toLocaleString(\"fr-FR\", {\n  timeZone: \"Europe/Paris\"\n});\n\nlet report = \"AI DEVOPS ASSISTANT - INCIDENT REPORT\\n\";\nreport += \"====================================\\n\\n\";\nreport += `Date : ${date}\\n`;\nreport += \"Statut : CRITIQUE\\n\";\nreport += `Nombre d'incidents : ${incidents.length}\\n\\n`;\n\nincidents.forEach((item, index) => {\n  report += `INCIDENT ${index + 1}\\n`;\n  report += `${item.incident}\\n\\n`;\n  report += `${item.analysis}\\n\\n`;\n\n  report += \"Sources RAG :\\n\";\n\n  for (const source of item.sources || []) {\n    report += `- ${source.document}`;\n    report += ` (Score : ${source.score})\\n`;\n  }\n\n  report += \"\\n====================================\\n\\n\";\n});\n\nreturn [{\n    json: {\n        subject: `AIOps ALERT - ${incidents.length} incidents critiques`,\n        message: report,\n        total_incidents: incidents.length,\n        status: \"CRITIQUE\",\n        date: date,\n        incidents: incidents.map(item => item.incident)\n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "a4d9fcc1-396f-4eae-b950-639bb9101792",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8002/alerts",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "89d65a9a-c6cd-46cb-8550-5c0d921e1a3e",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -144
+      ],
+      "id": "7b4b7d0b-8a8e-4ee0-a9dc-945e96f3e315",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8002/alerts/check",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { incidents: $json.incidents } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        48
+      ],
+      "id": "dbfff335-ca3b-40b7-a145-68d56df3ffe1",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c9e9974f-eb3d-4a6c-ae7a-8e9eec5aa01d",
+              "leftValue": "={{ $json.analysis_required }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        944,
+        48
+      ],
+      "id": "ff260525-e01b-4ab2-9dfb-f6a0f1bbe4c7",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a65ea9c9-3339-4be1-a9e2-1e14ce464b80",
+              "name": "incidents",
+              "value": "={{ $(\"HTTP Request3\").first().json.incidents }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        48
+      ],
+      "id": "2bc573c8-b0c7-4769-82ca-3937a5019614",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8002/incidents/checkpoint",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  new_offset: $(\"HTTP Request\").first().json.new_offset,\n  file_inode: $(\"HTTP Request\").first().json.file_inode,\n  file_device: $(\"HTTP Request\").first().json.file_device\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1632,
+        448
+      ],
+      "id": "232fde60-7ae4-44fd-8f5e-e240f159b793",
+      "name": "HTTP Request4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Paris",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "f9145f83-f639-408b-8a89-bf36771bc2e5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "74f1cf0649dc7850a76548323a05bf010f472a0e147c13c028a2b07009f4273d"
+  },
+  "nodeGroups": [],
+  "id": "IyaDlCSZBZRO49Q0",
+  "tags": []
+}

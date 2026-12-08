@@ -1,0 +1,42 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+chroma_db/
+qdrant_db/
+
+# Backup files
+*_backup.py
+*_before_*.py
+*backup*.log
+linux_rotated_test.log
+
+# Logs and generated reports
+*.log
+rapports/
+rapports_backup/
+rapport_ia.md
+rapport_incidents.txt
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

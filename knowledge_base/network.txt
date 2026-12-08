@@ -1,0 +1,20 @@
+
+Incident: Network timeout
+
+Symptoms:
+Connection timeout, unreachable service.
+
+Possible causes:
+- DNS resolution failure.
+- Firewall restrictions.
+- Network routing problems.
+- Unavailable remote service.
+
+Diagnostic commands:
+ip route
+nslookup <hostname>
+curl -I --max-time 10 https://<hostname>
+
+Recommendation:
+Verify DNS, routing and service availability.
+Do not modify firewall rules automatically.

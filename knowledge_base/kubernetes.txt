@@ -1,0 +1,20 @@
+
+Incident: Kubernetes pod crashed
+
+Symptoms:
+CrashLoopBackOff, container restart, pod failure.
+
+Possible causes:
+- Application startup failure.
+- Incorrect configuration.
+- Insufficient memory.
+- Missing dependencies.
+
+Diagnostic commands:
+kubectl get pods -A
+kubectl describe pod <pod-name> -n <namespace>
+kubectl logs <pod-name> -n <namespace> --previous
+
+Recommendation:
+Inspect pod events and container logs before
+restarting or modifying the workload.

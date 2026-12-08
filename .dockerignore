@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+.vscode/
+*backup*
+*_before_*
+*.db
+*.db-wal
+*.db-shm
+.env
